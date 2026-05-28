@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width"/>
+<title>Linage — Content Platform</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,400;1,500&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:'DM Sans',system-ui,sans-serif;background:#0A0A0C;color:#EEEAE2}
+::-webkit-scrollbar{width:3px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.12);border-radius:2px}
+@keyframes tdB{0%,60%,100%{transform:translateY(0);opacity:.25}30%{transform:translateY(-5px);opacity:1}}
+@keyframes msgIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fuIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.td{display:inline-block;width:6px;height:6px;border-radius:50%;animation:tdB 1.3s infinite}
+.msg-in{animation:msgIn .2s ease}
+.fu{animation:fuIn .35s ease both}
+textarea,input{outline:none}
+button{font-family:'DM Sans',system-ui,sans-serif;border:none;cursor:pointer}
+.nav-item{display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:8px;cursor:pointer;margin-bottom:2px;font-size:13.5px;transition:background .12s;user-select:none}
+.nav-item:hover{background:rgba(255,255,255,0.05)}
+.nav-item.active{background:rgba(255,255,255,0.08)}
+.agent-item{display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:8px;cursor:pointer;margin-bottom:2px;transition:background .12s;user-select:none}
+.agent-item:hover{background:rgba(255,255,255,0.04)}
+.pauta-card{display:flex;align-items:center;gap:12px;padding:11px 15px;background:#151518;border:1px solid rgba(255,255,255,0.07);border-radius:10px;margin-bottom:7px;cursor:pointer;transition:all .15s}
+.pauta-card:hover{background:#1C1C22;border-color:rgba(255,255,255,0.12)}
+.agent-card{background:#151518;border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:15px 13px;cursor:pointer;transition:all .15s}
+.agent-card:hover{border-color:rgba(255,255,255,0.15);background:#1C1C22}
+.post-card{background:#151518;border:1px solid rgba(255,255,255,0.07);border-radius:10px;padding:14px 18px;margin-bottom:8px}
+.prompt-btn{padding:10px 15px;border-radius:10px;border:1px solid rgba(255,255,255,0.08);background:#151518;color:#75748A;cursor:pointer;font-size:13px;text-align:left;line-height:1.45;font-family:'DM Sans',system-ui,sans-serif;transition:all .15s;width:100%}
+.prompt-btn:hover{border-color:rgba(255,255,255,0.18);color:#EEEAE2;background:#1C1C22}
+.filter-btn{padding:5px 13px;border-radius:8px;font-size:12.5px;font-family:'DM Sans',system-ui,sans-serif;cursor:pointer;transition:all .12s}
+.section-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:#35354A;margin-bottom:12px}
+</style>
+</head>
+<body>
+<div id="app" style="display:flex;height:100vh;overflow:hidden"></div>
+
+<script>
+const DARK={bg:'#0A0A0C',sb:'#0F0F12',surf:'#151518',el:'#1C1C22',b:'rgba(255,255,255,0.07)',bm:'rgba(255,255,255,0.13)',tx:'#EEEAE2',tx2:'#75748A',tx3:'#35354A',gold:'#C49637',goldD:'rgba(196,150,55,0.12)',ub:'#1E1E28',inp:'#1C1C22'};
+const LIGHT={bg:'#F2EFE8',sb:'#FAFAF8',surf:'#FFFFFF',el:'#EDEBE5',b:'rgba(0,0,0,0.07)',bm:'rgba(0,0,0,0.13)',tx:'#17161A',tx2:'#68677A',tx3:'#C0BEC8',gold:'#A6792A',goldD:'rgba(166,121,42,0.10)',ub:'#E8E5DD',inp:'#ECEAE6'};
+
+const AGENTS=[
+  {id:'cirurgiao',name:'O Cirurgião',color:'#4B8FF0',bg:'rgba(75,143,240,0.09)',icon:'🎯',
+   tone:'Preciso · Técnico · Denso',
+   desc:'Escreve posts que parecem mini-aulas. Usa dados e raciocínio encadeado. Não teme a complexidade — mas nunca confunde. O leitor sai mais inteligente depois de ler.',
+   prompts:['Analise o cenário atual da curva de juros','Post técnico sobre duration e risco de taxa','Explique spread de crédito de forma que um leitor sério entenda'],
+   reply:'Ponto sólido. Antes de estruturar qualquer argumento, preciso de uma âncora: qual é o dado ou evidência que sustenta essa tese? Sem base empírica, qualquer argumentação no mercado é opinião — e o mercado não remunera opiniões. Me fale o ângulo específico e os números que você tem em mente.'},
+  {id:'provocador',name:'O Provocador',color:'#E8484A',bg:'rgba(232,72,74,0.09)',icon:'⚡',
+   tone:'Afiado · Confiante · Desconfortável',
+   desc:'Começa com afirmações que incomodam, depois sustenta com argumentos sólidos. Não é polêmico por ser polêmico — pensa diferente e tem coragem de dizer.',
+   prompts:['Questione o consenso sobre diversificação','Confronte a narrativa do "longo prazo sempre ganha"','Defenda uma posição que vai gerar reação real'],
+   reply:'Antes de qualquer coisa: você está disposto a defender uma posição que vai fazer alguém na sua rede discordar publicamente? Likes vêm de consenso. Autoridade vem de conversas reais. Qual é a crença que você acha que está errada e que ninguém tem coragem de questionar abertamente?'},
+  {id:'narrador',name:'O Narrador',color:'#2EBD9A',bg:'rgba(46,189,154,0.09)',icon:'📖',
+   tone:'Envolvente · Humano · Com ritmo',
+   desc:'Pega uma notícia do mercado e conta como um episódio de série. Usa analogias, metáforas, estrutura narrativa. O leitor não percebe que está aprendendo.',
+   prompts:['Transforme a trajetória da Selic numa narrativa','Narre uma crise de mercado como episódio de série','Conte a história por trás de um dado que todos ignoram'],
+   reply:'Ótimo ponto de partida. Mas antes de estruturar — você tem algum momento, cena ou detalhe específico conectado a esse tema? A melhor história não é sobre o conceito: é sobre o instante em que o conceito ficou real pra alguém. Me conta um fragmento e começo a construir a partir daí.'},
+  {id:'estrategista',name:'O Estrategista',color:'#8B5CF6',bg:'rgba(139,92,246,0.09)',icon:'🔗',
+   tone:'Visionário · Lógico · Estruturado',
+   desc:'Pega três notícias aparentemente desconectadas e mostra o padrão por trás. Pensa em segunda e terceira ordem. O leitor sente que ganhou vantagem competitiva só de ler.',
+   prompts:['Conecte dólar, Selic e bolsa num raciocínio coeso','Mostre o padrão por trás de três notícias desta semana','Análise de segunda ordem sobre a política monetária atual'],
+   reply:'Vamos mapear o campo primeiro. Quais são as forças adjacentes a esse tema que a maioria está ignorando? O insight de segunda ordem raramente está no centro do debate — está nas margens. Me ajude a entender o contexto completo antes de montar algo que entregue vantagem real pra quem lê.'},
+  {id:'carismatico',name:'O Carismático',color:'#F59E0B',bg:'rgba(245,158,11,0.09)',icon:'😄',
+   tone:'Confiante · Magnético · Espirituoso',
+   desc:'Usa humor como ferramenta estratégica. Sabe ser leve sem ser raso. A autoridade é tão sólida que pode brincar sem que ninguém questione a competência. Escreve como num jantar com gente inteligente.',
+   prompts:['Post irônico sobre o comportamento do mercado hoje','Desmistifique um conceito financeiro com leveza e humor','Critique a diversificação como desculpa sem ser pesado'],
+   reply:'Esse tema tem graça real — não a forçada, mas a ironia genuína que faz o leitor parar no scroll e sorrir antes de pensar. Me diz: qual é o absurdo, a contradição ou a hipocrisia específica que você identificou nesse assunto? É sempre aí que mora o melhor insight — e a melhor piada.'},
+];
+
+const POSTS=[
+  {id:1,agentId:'carismatico',title:'Diversificação: necessidade real ou medo disfarçado?',preview:'Diversificação é a única palavra do mercado financeiro que serve de resposta pra qualquer pergunta e de desculpa pra qualquer resultado...',date:'Hoje',status:'published',chars:1420},
+  {id:2,agentId:'cirurgiao',title:'O que a curva de juros está dizendo que os assessores ignoram',preview:'Quando o spread entre o Treasury de 2 e 10 anos desinverte após inversão prolongada, historicamente não é sinal de alívio...',date:'Ontem',status:'draft',chars:2105},
+  {id:3,agentId:'provocador',title:'Para de fingir que você entende de risco',preview:'Todo gestor tem um slide sobre gestão de risco. Nenhum tem um critério de invalidação escrito antes de entrar na posição...',date:'2 dias',status:'published',chars:1850},
+];
+
+const PAUTA=[
+  {id:1,text:'Selic em queda: o que ninguém está explicando pro pequeno investidor',agentId:'cirurgiao'},
+  {id:2,text:'A armadilha do "risco controlado" como desculpa pra não decidir nada',agentId:'provocador'},
+  {id:3,text:'Como a queda do dólar conta a história de um setor inteiro',agentId:'narrador'},
+  {id:4,text:'Três dados que parecem desconexos — e o que revelam sobre os próximos 90 dias',agentId:'estrategista'},
+];
+
+let state={
+  page:'home',isDark:true,postsFilter:'all',
+  chats:{cirurgiao:[],provocador:[],narrador:[],estrategista:[],carismatico:[],linage:[]},
+  typing:{}
+};
+
+const t=()=>state.isDark?DARK:LIGHT;
+
+function render(){
+  document.body.style.background=t().bg;
+  document.getElementById('app').innerHTML=buildApp();
+  attachEvents();
+}
+
+function buildApp(){
+  const c=t();
+  const agent=AGENTS.find(a=>a.id===state.page);
+  const isChatPage=state.page==='linage'||!!agent;
+  return`
+  <div style="display:flex;height:100%;width:100%;overflow:hidden;background:${c.bg}">
+    ${buildSidebar(c)}
+    <div id="main" style="flex:1;display:flex;flex-direction:column;height:100%;overflow-y:${isChatPage?'hidden':'auto'};background:${c.bg}">
+      ${state.page==='home'?buildHome(c):''}
+      ${state.page==='linage'?buildLinagePage(c):''}
+      ${state.page==='posts'?buildPostsPage(c):''}
+      ${state.page==='config'?buildConfigPage(c):''}
+      ${agent?buildAgentPage(agent,c):''}
+    </div>
+  </div>`;
+}
+
+function buildSidebar(c){
+  const navs=[
+    {id:'home',icon:'⌂',label:'Home'},
+    {id:'linage',icon:'✦',label:'Falar com Linage',gold:true},
+    {id:'posts',icon:'◻',label:'Meus Posts',badge:POSTS.length},
+    {id:'config',icon:'⚙',label:'Configurações'},
+  ];
+  return`
+  <div style="width:222px;flex-shrink:0;background:${c.sb};border-right:1px solid ${c.b};display:flex;flex-direction:column;height:100%;overflow:hidden">
+    <div style="padding:20px 18px 16px;border-bottom:1px solid ${c.b};flex-shrink:0">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="width:32px;height:32px;border-radius:9px;background:${c.gold};display:flex;align-items:center;justify-content:center;flex-shrink:0;font-family:'Playfair Display',Georgia,serif;font-size:17px;font-weight:700;font-style:italic;color:#fff">L</div>
+        <div>
+          <div style="font-family:'Playfair Display',Georgia,serif;font-size:15px;font-weight:700;color:${c.tx};letter-spacing:-0.2px">Linage</div>
+          <div style="font-size:9.5px;color:${c.tx3};letter-spacing:0.6px;text-transform:uppercase">Content Platform</div>
+        </div>
+      </div>
+    </div>
+    <div style="padding:10px 8px 8px;border-bottom:1px solid ${c.b};flex-shrink:0">
+      ${navs.map(n=>`
+        <div class="nav-item${state.page===n.id?' active':''}" data-nav="${n.id}"
+          style="color:${n.gold&&state.page===n.id?c.gold:state.page===n.id?c.tx:c.tx2}">
+          <span style="font-size:14px;color:${n.gold?c.gold:'inherit'}">${n.icon}</span>
+          <span style="flex:1;font-size:13.5px;font-weight:${state.page===n.id?500:400}">${n.label}</span>
+          ${n.badge?`<span style="font-size:10px;background:${c.gold};color:#fff;border-radius:10px;padding:1px 6px;font-weight:700">${n.badge}</span>`:''}
+        </div>`).join('')}
+    </div>
+    <div style="padding:10px 8px;flex:1;overflow-y:auto">
+      <div class="section-label" style="padding:2px 8px;color:${c.tx3}">Agentes</div>
+      ${AGENTS.map(a=>{
+        const active=state.page===a.id;
+        const hasChat=(state.chats[a.id]||[]).length>0;
+        return`<div class="agent-item${active?' active':''}" data-nav="${a.id}"
+          style="background:${active?a.bg:'transparent'}">
+          <div style="width:8px;height:8px;border-radius:50%;background:${a.color};opacity:${active||hasChat?1:0.3};flex-shrink:0;box-shadow:${active?`0 0 6px ${a.color}`:'none'};transition:all .2s"></div>
+          <span style="flex:1;font-size:13.5px;color:${active?a.color:c.tx2};font-weight:${active?600:400}">${a.name}</span>
+          ${hasChat&&!active?`<div style="width:4px;height:4px;border-radius:50%;background:${a.color};opacity:.6"></div>`:''}
+        </div>`}).join('')}
+    </div>
+    <div style="padding:14px 16px;border-top:1px solid ${c.b};flex-shrink:0">
+      <div style="margin-bottom:11px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+          <span style="font-size:11px;color:${c.tx2};font-weight:500">Créditos</span>
+          <span style="font-size:11px;font-weight:700;color:${c.gold}">340 / 1.000</span>
+        </div>
+        <div style="height:3px;background:${c.el};border-radius:2px">
+          <div style="height:3px;width:34%;background:${c.gold};border-radius:2px"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:5px">
+          <span style="font-size:10px;color:${c.tx3}">Renova em 8 dias</span>
+          <span style="font-size:10px;color:${c.gold};cursor:pointer;font-weight:600">Upgrade →</span>
+        </div>
+      </div>
+      <button id="theme-toggle" style="width:100%;display:flex;align-items:center;justify-content:center;gap:6px;padding:7px;border-radius:8px;border:1px solid ${c.b};background:transparent;color:${c.tx2};font-size:12px;transition:all .12s">
+        ${state.isDark?'☀ Modo claro':'☾ Modo escuro'}
+      </button>
+    </div>
+  </div>`;
+}
+
+function buildHome(c){
+  return`
+  <div style="padding:30px 34px;font-family:'DM Sans',system-ui,sans-serif">
+    <div class="fu" style="border-left:3px solid ${c.gold};padding-left:22px;margin-bottom:30px">
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.3px;color:${c.gold};margin-bottom:10px">Frase do dia · Linage</div>
+      <p style="font-family:'Playfair Display',Georgia,serif;font-size:18.5px;line-height:1.65;color:${c.tx};font-style:italic;font-weight:400">
+        "Hoje é um bom dia para questionar o óbvio. O mercado está cheio de consenso — e é exatamente aí que a autoridade de quem pensa diferente se constrói."
+      </p>
+    </div>
+    <div class="fu" style="display:flex;gap:10px;margin-bottom:30px;animation-delay:.05s">
+      ${[['Posts este mês','8'],['Rascunhos','3'],['Agente favorito','Carismático']].map(([l,v])=>`
+        <div style="flex:1;background:${c.surf};border:1px solid ${c.b};border-radius:11px;padding:15px 18px">
+          <div style="font-size:11px;color:${c.tx2};margin-bottom:5px">${l}</div>
+          <div style="font-size:18px;font-weight:700;color:${c.tx}">${v}</div>
+        </div>`).join('')}
+    </div>
+    <div class="fu" style="margin-bottom:28px;animation-delay:.08s">
+      <div class="section-label" style="color:${c.tx2}">Sugestões de pauta</div>
+      ${PAUTA.map(p=>{
+        const a=AGENTS.find(x=>x.id===p.agentId);
+        return`<div class="pauta-card" data-nav="${p.agentId}" style="background:${c.surf};border-color:${c.b}">
+          <div style="width:8px;height:8px;border-radius:50%;background:${a.color};flex-shrink:0;box-shadow:0 0 5px ${a.color}50"></div>
+          <span style="flex:1;font-size:13.5px;color:${c.tx};line-height:1.4">${p.text}</span>
+          <div style="font-size:10.5px;color:${a.color};background:${a.bg};padding:3px 9px;border-radius:20px;white-space:nowrap;font-weight:700">${a.name}</div>
+          <span style="font-size:14px;color:${c.tx3}">›</span>
+        </div>`}).join('')}
+    </div>
+    <div class="fu" style="margin-bottom:28px;animation-delay:.1s">
+      <div class="section-label" style="color:${c.tx2}">Agentes</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:9px">
+        ${AGENTS.map(a=>`
+          <div class="agent-card" data-nav="${a.id}" style="background:${c.surf};border-color:${c.b}">
+            <div style="width:34px;height:34px;border-radius:9px;background:${a.bg};display:flex;align-items:center;justify-content:center;margin-bottom:11px;font-size:16px">${a.icon}</div>
+            <div style="font-size:13px;font-weight:700;color:${c.tx};margin-bottom:4px">${a.name}</div>
+            <div style="font-size:11px;color:${c.tx2};line-height:1.45">${a.tone}</div>
+          </div>`).join('')}
+      </div>
+    </div>
+    <div class="fu" style="animation-delay:.12s">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:13px">
+        <div class="section-label" style="color:${c.tx2};margin-bottom:0">Posts recentes</div>
+        <button data-nav="posts" style="font-size:12px;color:${c.gold};background:none;font-weight:700">Ver todos →</button>
+      </div>
+      ${POSTS.map(p=>{
+        const a=AGENTS.find(x=>x.id===p.agentId);
+        return`<div class="post-card" style="background:${c.surf};border-color:${c.b};border-left:3px solid ${a.color}">
+          <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
+            <span style="font-size:11px;color:${a.color};font-weight:700">${a.name}</span>
+            <span style="font-size:11px;color:${c.tx3}">·</span>
+            <span style="font-size:11px;color:${c.tx3}">${p.date}</span>
+            <div style="margin-left:auto;font-size:10px;padding:2px 8px;border-radius:20px;font-weight:700;background:${p.status==='published'?'rgba(46,189,154,0.12)':'rgba(196,150,55,0.12)'};color:${p.status==='published'?'#2EBD9A':'#C49637'}">${p.status==='published'?'Publicado':'Rascunho'}</div>
+          </div>
+          <div style="font-size:14px;font-weight:600;color:${c.tx};margin-bottom:4px">${p.title}</div>
+          <div style="font-size:13px;color:${c.tx2};line-height:1.55">${p.preview}</div>
+        </div>`}).join('')}
+    </div>
+  </div>`;
+}
+
+function buildAgentPage(agent,c){
+  const chat=state.chats[agent.id]||[];
+  const typing=state.typing[agent.id];
+  const agentPosts=POSTS.filter(p=>p.agentId===agent.id);
+  return`
+  <div style="display:flex;flex-direction:column;flex:1;overflow:hidden">
+    <div style="padding:18px 26px;border-bottom:1px solid ${c.b};background:${agent.bg};flex-shrink:0">
+      <div style="display:flex;gap:16px;align-items:flex-start">
+        <div style="width:48px;height:48px;border-radius:13px;background:${agent.color}20;border:1.5px solid ${agent.color}35;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:20px">${agent.icon}</div>
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px">
+            <span style="font-size:16px;font-weight:700;color:${c.tx}">${agent.name}</span>
+            <span style="font-size:10.5px;padding:2px 9px;border-radius:20px;background:${agent.color}18;color:${agent.color};font-weight:700">${agent.tone}</span>
+          </div>
+          <div style="font-size:13px;color:${c.tx2};line-height:1.55">${agent.desc}</div>
+        </div>
+      </div>
+      ${agentPosts.length?`
+        <div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <span style="font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:${c.tx3}">Posts:</span>
+          ${agentPosts.map(p=>`<div style="font-size:11px;padding:3px 10px;border-radius:20px;background:${c.el};color:${c.tx2};border:1px solid ${c.b}">${p.title.length>35?p.title.slice(0,35)+'…':p.title}</div>`).join('')}
+        </div>`:''}
+    </div>
+    ${buildChat(chat,typing,agent.color,agent.name,c,agent.prompts,agent.id)}
+  </div>`;
+}
+
+function buildLinagePage(c){
+  const chat=state.chats.linage||[];
+  const typing=state.typing.linage;
+  const prompts=[
+    'Qual agente devo usar para atingir gestores de fundos?',
+    'Como estruturo minha estratégia de conteúdo para o mês?',
+    'Com que frequência devo postar para construir autoridade?',
+  ];
+  return`
+  <div style="display:flex;flex-direction:column;flex:1;overflow:hidden">
+    <div style="padding:18px 26px;border-bottom:1px solid ${c.b};background:${c.goldD};flex-shrink:0">
+      <div style="display:flex;gap:16px;align-items:center">
+        <div style="width:48px;height:48px;border-radius:13px;background:${c.gold};display:flex;align-items:center;justify-content:center;flex-shrink:0;font-family:'Playfair Display',Georgia,serif;font-size:24px;font-weight:700;font-style:italic;color:#fff">L</div>
+        <div>
+          <div style="font-size:16px;font-weight:700;color:${c.tx};margin-bottom:2px">Linage</div>
+          <div style="font-size:10.5px;color:${c.gold};font-weight:700;text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px">Advisor Estratégico</div>
+          <div style="font-size:13px;color:${c.tx2};line-height:1.5">Sugere agentes, define estratégia, orienta frequência e acompanha a evolução da sua marca pessoal.</div>
+        </div>
+      </div>
+    </div>
+    ${buildChat(chat,typing,c.gold,'Linage',c,prompts,'linage')}
+  </div>`;
+}
+
+function buildChat(chat,typing,color,name,c,prompts,chatId){
+  const hasChat=chat.length>0;
+  return`
+  <div style="display:flex;flex-direction:column;flex:1;overflow:hidden;min-height:0">
+    <div id="msgs-${chatId}" style="flex:1;overflow-y:auto;padding:22px 26px 10px">
+      ${!hasChat?`
+        <div style="text-align:center;padding-top:30px">
+          <div style="font-size:28px;color:${color};opacity:.2;margin-bottom:12px;font-family:'Playfair Display',Georgia,serif">✦</div>
+          <div style="font-size:14px;color:${c.tx2};margin-bottom:24px;font-weight:300">Inicie a conversa</div>
+          <div style="display:flex;flex-direction:column;gap:7px;max-width:360px;margin:0 auto">
+            ${prompts.map(p=>`<button class="prompt-btn" data-prompt="${p.replace(/"/g,'&quot;')}" data-chat="${chatId}">${p}</button>`).join('')}
+          </div>
+        </div>`
+      :`${chat.map(m=>`
+        <div class="msg-in" style="display:flex;justify-content:${m.role==='user'?'flex-end':'flex-start'};margin-bottom:11px">
+          <div style="max-width:82%;padding:11px 16px;font-size:14px;line-height:1.72;color:${c.tx};border-radius:${m.role==='user'?'14px 14px 3px 14px':'14px 14px 14px 3px'};background:${m.role==='user'?c.ub:c.surf};${m.role==='agent'?`border:1px solid ${c.b};border-left:3px solid ${color}`:`border:1px solid ${c.bm}`}">
+            ${m.content}
+          </div>
+        </div>`).join('')}
+        ${typing?`<div id="typing-${chatId}" style="display:flex;margin-bottom:11px"><div style="padding:13px 18px;background:${c.surf};border:1px solid ${c.b};border-left:3px solid ${color};border-radius:14px 14px 14px 3px;display:flex;gap:5px;align-items:center">
+          <span class="td" style="background:${color};animation-delay:0s"></span>
+          <span class="td" style="background:${color};animation-delay:.15s"></span>
+          <span class="td" style="background:${color};animation-delay:.3s"></span>
+        </div></div>`:''}
+        <div id="end-${chatId}"></div>`}
+    </div>
+    <div style="padding:12px 22px 16px;border-top:1px solid ${c.b};flex-shrink:0">
+      <div style="display:flex;gap:9px;align-items:flex-end">
+        <textarea id="inp-${chatId}" rows="1" placeholder="Escreva para ${name}..."
+          style="flex:1;padding:10px 14px;border-radius:10px;border:1px solid ${c.bm};background:${c.inp};color:${c.tx};font-size:14px;resize:none;font-family:'DM Sans',system-ui,sans-serif;line-height:1.5;overflow:hidden;transition:border-color .15s;max-height:96px"></textarea>
+        <button id="send-${chatId}" data-chat="${chatId}" style="width:40px;height:40px;border-radius:10px;flex-shrink:0;background:${color};color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;transition:all .15s">›</button>
+      </div>
+      <div style="font-size:10.5px;color:${c.tx3};margin-top:5px;text-align:right">Enter para enviar · Shift+Enter para nova linha</div>
+    </div>
+  </div>`;
+}
+
+function buildPostsPage(c){
+  const filter=state.postsFilter||'all';
+  const filtered=filter==='all'?POSTS:POSTS.filter(p=>p.status===filter);
+  return`
+  <div style="padding:30px 34px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:26px">
+      <div style="font-family:'Playfair Display',Georgia,serif;font-size:21px;font-weight:700;color:${c.tx}">Meus Posts</div>
+      <div style="display:flex;gap:6px">
+        ${[['all','Todos'],['published','Publicados'],['draft','Rascunhos']].map(([v,l])=>`
+          <button class="filter-btn" data-filter="${v}" style="border:1px solid ${filter===v?c.gold:c.b};background:${filter===v?c.goldD:'transparent'};color:${filter===v?c.gold:c.tx2};font-weight:${filter===v?700:400}">${l}</button>`).join('')}
+      </div>
+    </div>
+    ${filtered.length===0?`<div style="text-align:center;padding:60px 20px;color:${c.tx2};font-size:14px">Nenhum post encontrado.</div>`:''}
+    ${filtered.map(p=>{
+      const a=AGENTS.find(x=>x.id===p.agentId);
+      return`<div style="background:${c.surf};border:1px solid ${c.b};border-left:3px solid ${a.color};border-radius:12px;padding:17px 22px;margin-bottom:10px">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+          <span style="font-size:11px;color:${a.color};font-weight:700">${a.name}</span>
+          <span style="font-size:11px;color:${c.tx3}">·</span>
+          <span style="font-size:11px;color:${c.tx3}">${p.date}</span>
+          <span style="font-size:11px;color:${c.tx3}">·</span>
+          <span style="font-size:11px;color:${c.tx3}">${p.chars} caracteres</span>
+          <div style="margin-left:auto;font-size:10px;padding:2px 9px;border-radius:20px;font-weight:700;background:${p.status==='published'?'rgba(46,189,154,0.12)':'rgba(196,150,55,0.12)'};color:${p.status==='published'?'#2EBD9A':'#C49637'}">${p.status==='published'?'Publicado':'Rascunho'}</div>
+        </div>
+        <div style="font-size:15px;font-weight:600;color:${c.tx};margin-bottom:5px">${p.title}</div>
+        <div style="font-size:13px;color:${c.tx2};line-height:1.6">${p.preview}</div>
+      </div>`}).join('')}
+  </div>`;
+}
+
+function buildConfigPage(c){
+  return`
+  <div style="padding:30px 34px">
+    <div style="font-family:'Playfair Display',Georgia,serif;font-size:21px;font-weight:700;color:${c.tx};margin-bottom:28px">Configurações</div>
+    ${sect('Aparência',`
+      <div style="display:flex;align-items:center;padding:14px 18px">
+        <div style="flex:1">
+          <div style="font-size:14px;color:${c.tx};font-weight:500">Tema</div>
+          <div style="font-size:12px;color:${c.tx2};margin-top:1px">Alterne entre modo claro e escuro</div>
+        </div>
+        <button id="theme-toggle2" style="display:flex;align-items:center;gap:7px;padding:7px 14px;border-radius:9px;border:1px solid ${c.b};background:${c.el};color:${c.tx2};font-size:13px;font-family:'DM Sans',system-ui,sans-serif">${state.isDark?'☀ Modo claro':'☾ Modo escuro'}</button>
+      </div>`,c)}
+    ${sect('Perfil',
+      [['Nome','Lucas Mendes'],['E-mail','lucas@email.com'],['Nicho','Mercado Financeiro'],['LinkedIn','linkedin.com/in/lucasmendes']].map(([l,v],i,arr)=>`
+        <div style="display:flex;align-items:center;padding:13px 18px;border-bottom:${i<arr.length-1?`1px solid ${c.b}`:'none'}">
+          <div style="flex:1;font-size:14px;color:${c.tx};font-weight:500">${l}</div>
+          <span style="font-size:14px;color:${c.tx2}">${v}</span>
+        </div>`).join(''),c)}
+    ${sect('Plano',`
+      <div style="padding:18px 20px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px">
+          <div>
+            <div style="font-size:15px;font-weight:700;color:${c.tx};margin-bottom:2px">Plano Starter</div>
+            <div style="font-size:12px;color:${c.tx2}">1.000 créditos por mês</div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-size:26px;font-weight:800;color:${c.tx}">340</div>
+            <div style="font-size:11px;color:${c.tx2}">créditos restantes</div>
+          </div>
+        </div>
+        <div style="height:4px;background:${c.el};border-radius:2px;margin-bottom:16px">
+          <div style="height:4px;width:34%;background:${c.gold};border-radius:2px"></div>
+        </div>
+        <button style="padding:9px 18px;border-radius:10px;background:${c.gold};color:#fff;font-size:13.5px;font-weight:700;font-family:'DM Sans',system-ui,sans-serif">Upgrade para Pro →</button>
+      </div>`,c)}
+  </div>`;
+}
+
+function sect(title,content,c){
+  return`
+  <div style="margin-bottom:22px">
+    <div style="font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:${c.tx2};margin-bottom:10px">${title}</div>
+    <div style="background:${c.surf};border:1px solid ${c.b};border-radius:12px;overflow:hidden">${content}</div>
+  </div>`;}
+
+function attachEvents(){
+  document.querySelectorAll('[data-nav]').forEach(el=>{
+    el.addEventListener('click',e=>{
+      e.stopPropagation();
+      state.page=el.dataset.nav;
+      render();
+    });
+  });
+  const tt=document.getElementById('theme-toggle');
+  const tt2=document.getElementById('theme-toggle2');
+  if(tt)tt.addEventListener('click',()=>{state.isDark=!state.isDark;render()});
+  if(tt2)tt2.addEventListener('click',()=>{state.isDark=!state.isDark;render()});
+  document.querySelectorAll('[data-filter]').forEach(el=>{
+    el.addEventListener('click',()=>{state.postsFilter=el.dataset.filter;render()});
+  });
+  document.querySelectorAll('[data-prompt]').forEach(el=>{
+    el.addEventListener('click',()=>sendMsg(el.dataset.chat,el.dataset.prompt));
+  });
+  AGENTS.forEach(a=>setupChatInput(a.id));
+  setupChatInput('linage');
+}
+
+function setupChatInput(chatId){
+  const inp=document.getElementById(`inp-${chatId}`);
+  const btn=document.getElementById(`send-${chatId}`);
+  if(!inp||!btn)return;
+  inp.addEventListener('input',()=>{
+    inp.style.height='auto';
+    inp.style.height=Math.min(inp.scrollHeight,96)+'px';
+  });
+  inp.addEventListener('keydown',e=>{
+    if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg(chatId,inp.value);}
+  });
+  btn.addEventListener('click',()=>sendMsg(chatId,inp.value));
+}
+
+function sendMsg(chatId,content){
+  const msg=(content||'').trim();
+  if(!msg)return;
+  const agent=AGENTS.find(a=>a.id===chatId);
+  const reply=chatId==='linage'
+    ?'Entendido. Antes de sugerir qualquer caminho: qual é seu objetivo principal agora? Construir autoridade num tema técnico, ampliar alcance fora do nicho, ou converter seguidores em clientes? Cada objetivo pede uma estratégia diferente — quero entender onde você quer chegar antes de recomendar qualquer agente.'
+    :(agent?.reply||'Como posso te ajudar?');
+  state.chats[chatId].push({id:Date.now(),role:'user',content:msg});
+  state.typing[chatId]=true;
+  const inp=document.getElementById(`inp-${chatId}`);
+  if(inp){inp.value='';inp.style.height='auto';}
+  if(state.page===chatId){
+    appendMsg(chatId,{id:Date.now(),role:'user',content:msg});
+    showTyping(chatId,agent?.color||t().gold);
+  }
+  setTimeout(()=>{
+    state.chats[chatId].push({id:Date.now()+1,role:'agent',content:reply});
+    state.typing[chatId]=false;
+    if(state.page===chatId){
+      removeTyping(chatId);
+      appendMsg(chatId,{id:Date.now()+1,role:'agent',content:reply,agentColor:agent?.color||t().gold});
+    }
+  },1700);
+}
+
+function appendMsg(chatId,msg){
+  const c=t();
+  const container=document.getElementById(`msgs-${chatId}`);
+  if(!container)return;
+  const endEl=document.getElementById(`end-${chatId}`);
+  const agentColor=msg.agentColor||AGENTS.find(a=>a.id===chatId)?.color||c.gold;
+  const div=document.createElement('div');
+  div.className='msg-in';
+  div.style.cssText=`display:flex;justify-content:${msg.role==='user'?'flex-end':'flex-start'};margin-bottom:11px`;
+  div.innerHTML=`<div style="max-width:82%;padding:11px 16px;font-size:14px;line-height:1.72;color:${c.tx};border-radius:${msg.role==='user'?'14px 14px 3px 14px':'14px 14px 14px 3px'};background:${msg.role==='user'?c.ub:c.surf};${msg.role==='agent'?`border:1px solid ${c.b};border-left:3px solid ${agentColor}`:`border:1px solid ${c.bm}`}">${msg.content}</div>`;
+  if(endEl)container.insertBefore(div,endEl);
+  else container.appendChild(div);
+  if(endEl)endEl.scrollIntoView({behavior:'smooth'});
+}
+
+function showTyping(chatId,color){
+  const c=t();
+  const container=document.getElementById(`msgs-${chatId}`);
+  if(!container)return;
+  const endEl=document.getElementById(`end-${chatId}`);
+  const div=document.createElement('div');
+  div.id=`typing-${chatId}`;
+  div.style.cssText='display:flex;margin-bottom:11px';
+  div.innerHTML=`<div style="padding:13px 18px;background:${c.surf};border:1px solid ${c.b};border-left:3px solid ${color};border-radius:14px 14px 14px 3px;display:flex;gap:5px;align-items:center">
+    <span class="td" style="background:${color};animation-delay:0s"></span>
+    <span class="td" style="background:${color};animation-delay:.15s"></span>
+    <span class="td" style="background:${color};animation-delay:.3s"></span>
+  </div>`;
+  if(endEl)container.insertBefore(div,endEl);
+  else container.appendChild(div);
+  if(endEl)endEl.scrollIntoView({behavior:'smooth'});
+}
+
+function removeTyping(chatId){
+  const el=document.getElementById(`typing-${chatId}`);
+  if(el)el.remove();
+}
+
+render();
+</script>
+</body>
+</html>
